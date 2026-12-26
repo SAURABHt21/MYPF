@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Publicly readable, admin-editable portfolio settings including availability status and contact links.",
+      "type": "object",
+      "properties": {
+        "availabilityStatus": {
+          "type": "string",
+          "enum": ["Available for Freelance Projects", "Limited Availability", "Currently Booked"],
+          "maxLength": 60
+        },
+        "availabilityNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "resumeUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{7,15}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["availabilityStatus", "availabilityNote", "resumeUrl", "email", "phone", "linkedinUrl", "githubUrl", "whatsappNumber", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Portfolio project entry managed by admin and showcased publicly.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "fullDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Developing", "Completed"]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "previewType": {
+          "type": "string",
+          "enum": ["ems", "quiz", "landing", "calculator", "todo", "temperature", "custom"]
+        },
+        "techStack": {
+          "type": "array",
+          "description": "Bounded list of up to 20 technologies."
+        },
+        "features": {
+          "type": "array",
+          "description": "Bounded list of up to 30 feature bullets."
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "liveDemoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "title", "shortDescription", "fullDescription", "status", "category", "featured", "imageUrl", "previewType", "techStack", "features", "githubUrl", "liveDemoUrl", "displayOrder", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Freelance service offering managed by admin and displayed publicly.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "inquiryValue": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "iconKey": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Bounded list of up to 15 deliverable items."
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "title", "summary", "inquiryValue", "iconKey", "deliverables", "displayOrder", "active", "updatedAt"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Verified client testimonial added strictly by the portfolio owner.",
+      "type": "object",
+      "properties": {
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "clientRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "projectContext": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["clientName", "clientRole", "company", "quote", "projectContext", "approved", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Private freelance project inquiry submitted by a prospective client. Contains PII; readable and manageable by admin only.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "serviceRequired": {
+          "type": "string",
+          "enum": [
+            "Full Stack Web Development",
+            "Java Backend Development",
+            "React Frontend Development",
+            "Business Management System",
+            "Database Development",
+            "Bug Fixing",
+            "Website Maintenance",
+            "Custom Software Development",
+            "Other"
+          ]
+        },
+        "projectDescription": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 3000
+        },
+        "estimatedBudget": {
+          "type": "string",
+          "enum": [
+            "Below ₹5,000",
+            "₹5,000–₹15,000",
+            "₹15,000–₹30,000",
+            "₹30,000–₹50,000",
+            "Above ₹50,000",
+            "Let's Discuss"
+          ]
+        },
+        "expectedTimeline": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "additionalRequirements": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Reviewed", "In Discussion", "Accepted", "Archived"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "phone",
+        "company",
+        "serviceRequired",
+        "projectDescription",
+        "estimatedBudget",
+        "expectedTimeline",
+        "additionalRequirements",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-safe basic site analytics event with zero PII. Public create, admin read/delete.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["page_view", "inquiry_submit", "resume_download", "whatsapp_click"]
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventType", "path", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlist marker for additional admin UIDs; cannot be modified via client SDK.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public portfolio profile and availability configuration."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Public portfolio projects managed by admin."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Public freelance services managed by admin."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Verified client testimonials (only approved items shown publicly)."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Private freelance project inquiries containing PII (admin read/update/delete only)."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Anonymous page view and interaction counters for the admin dashboard."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Protected admin role lookup table."
+    }
+  }
+}

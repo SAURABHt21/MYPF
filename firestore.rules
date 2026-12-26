@@ -1,0 +1,285 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable hardened helper primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'tiwarisaurabhk909@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidSafeUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (val == '' || val.matches('^https://.*') || val.matches('^http://.*') || val.matches('^/.*'));
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 160
+        && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'availabilityStatus', 'availabilityNote', 'resumeUrl', 'email',
+          'phone', 'linkedinUrl', 'githubUrl', 'whatsappNumber', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'availabilityStatus', 'availabilityNote', 'resumeUrl', 'email',
+          'phone', 'linkedinUrl', 'githubUrl', 'whatsappNumber', 'updatedAt'
+        ])
+        && data.availabilityStatus is string
+        && data.availabilityStatus in ['Available for Freelance Projects', 'Limited Availability', 'Currently Booked']
+        && data.availabilityNote is string && data.availabilityNote.size() <= 240
+        && isValidSafeUrl(data.resumeUrl, 300)
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() <= 30
+        && isValidSafeUrl(data.linkedinUrl, 300)
+        && isValidSafeUrl(data.githubUrl, 300)
+        && data.whatsappNumber is string && data.whatsappNumber.matches('^[0-9]{7,15}$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'shortDescription', 'fullDescription', 'status',
+          'category', 'featured', 'imageUrl', 'previewType', 'techStack',
+          'features', 'githubUrl', 'liveDemoUrl', 'displayOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'shortDescription', 'fullDescription', 'status',
+          'category', 'featured', 'imageUrl', 'previewType', 'techStack',
+          'features', 'githubUrl', 'liveDemoUrl', 'displayOrder', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.shortDescription is string && data.shortDescription.size() >= 10 && data.shortDescription.size() <= 400
+        && data.fullDescription is string && data.fullDescription.size() >= 10 && data.fullDescription.size() <= 4000
+        && data.status is string && data.status in ['Developing', 'Completed']
+        && data.category is string && data.category.size() <= 80
+        && data.featured is bool
+        && isValidSafeUrl(data.imageUrl, 500)
+        && data.previewType is string && data.previewType in ['ems', 'quiz', 'landing', 'calculator', 'todo', 'temperature', 'custom']
+        && data.techStack is list && data.techStack.size() <= 20 && (data.techStack.size() == 0 || data.techStack[0] is string)
+        && data.features is list && data.features.size() <= 30 && (data.features.size() == 0 || data.features[0] is string)
+        && isValidSafeUrl(data.githubUrl, 300)
+        && isValidSafeUrl(data.liveDemoUrl, 300)
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'summary', 'inquiryValue', 'iconKey',
+          'deliverables', 'displayOrder', 'active', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'summary', 'inquiryValue', 'iconKey',
+          'deliverables', 'displayOrder', 'active', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400
+        && data.inquiryValue is string && data.inquiryValue.size() >= 2 && data.inquiryValue.size() <= 100
+        && data.iconKey is string && data.iconKey.size() <= 40
+        && data.deliverables is list && data.deliverables.size() <= 15 && (data.deliverables.size() == 0 || data.deliverables[0] is string)
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+          'clientName', 'clientRole', 'company', 'quote',
+          'projectContext', 'approved', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'clientName', 'clientRole', 'company', 'quote',
+          'projectContext', 'approved', 'createdAt'
+        ])
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 100
+        && data.clientRole is string && data.clientRole.size() <= 120
+        && data.company is string && data.company.size() <= 120
+        && data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 1200
+        && data.projectContext is string && data.projectContext.size() <= 160
+        && data.approved is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'fullName', 'email', 'phone', 'company', 'serviceRequired',
+          'projectDescription', 'estimatedBudget', 'expectedTimeline',
+          'additionalRequirements', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'email', 'phone', 'company', 'serviceRequired',
+          'projectDescription', 'estimatedBudget', 'expectedTimeline',
+          'additionalRequirements', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() <= 30
+        && data.company is string && data.company.size() <= 120
+        && data.serviceRequired is string && data.serviceRequired in [
+          'Full Stack Web Development',
+          'Java Backend Development',
+          'React Frontend Development',
+          'Business Management System',
+          'Database Development',
+          'Bug Fixing',
+          'Website Maintenance',
+          'Custom Software Development',
+          'Other'
+        ]
+        && data.projectDescription is string && data.projectDescription.size() >= 15 && data.projectDescription.size() <= 3000
+        && data.estimatedBudget is string && data.estimatedBudget in [
+          'Below ₹5,000',
+          '₹5,000–₹15,000',
+          '₹15,000–₹30,000',
+          '₹30,000–₹50,000',
+          'Above ₹50,000',
+          "Let's Discuss"
+        ]
+        && data.expectedTimeline is string && data.expectedTimeline.size() <= 100
+        && data.additionalRequirements is string && data.additionalRequirements.size() <= 1500
+        && data.status is string && data.status in ['New', 'Reviewed', 'In Discussion', 'Accepted', 'Archived']
+        && data.adminNotes is string && data.adminNotes.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventType', 'path', 'createdAt'])
+        && data.keys().hasOnly(['eventType', 'path', 'createdAt'])
+        && data.eventType is string && data.eventType in ['page_view', 'inquiry_submit', 'resume_download', 'whatsapp_click']
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 160 && data.path.matches('^/.*')
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(settingId) && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidSiteSettings(incoming())
+        && isValidId(settingId)
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'availabilityStatus', 'availabilityNote', 'resumeUrl', 'email',
+          'phone', 'linkedinUrl', 'githubUrl', 'whatsappNumber', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(projectId) && isValidProject(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidProject(incoming())
+        && isValidId(projectId)
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'shortDescription', 'fullDescription', 'status',
+          'category', 'featured', 'imageUrl', 'previewType', 'techStack',
+          'features', 'githubUrl', 'liveDemoUrl', 'displayOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(serviceId) && isValidService(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidService(incoming())
+        && isValidId(serviceId)
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'summary', 'inquiryValue', 'iconKey',
+          'deliverables', 'displayOrder', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().approved == true || isAdmin());
+      allow list: if existing().approved == true || isAdmin();
+      allow create: if isAdmin() && isValidId(testimonialId) && isValidTestimonial(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidTestimonial(incoming())
+        && isValidId(testimonialId)
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'clientRole', 'company', 'quote', 'projectContext', 'approved'
+        ]);
+      allow delete: if isAdmin() && isValidId(testimonialId);
+    }
+
+    // Strict PII isolation: public can create valid inquiries only; admin reads/manages.
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'New'
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidInquiry(incoming())
+        && isValidId(inquiryId)
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId)
+        && isValidAnalyticsEvent(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+  }
+}
